@@ -1,0 +1,1097 @@
+-- Nebula Admin - DÜZELTİLMİŞ TAM HALİ (ESP hatası çözüldü, buton güncelleniyor, herkes görünüyor)
+-- RGB kaldırıldı, healthOuter hatası fixlendi
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local TPS = game:GetService("TeleportService")
+local Http = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+
+local plr = Players.LocalPlayer
+local pg = plr:WaitForChild("PlayerGui", 10)
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local hrp = char:WaitForChild("HumanoidRootPart")
+local cam = workspace.CurrentCamera
+
+task.wait(1.5)
+
+-- GİRİŞ EKRANI
+local menuReady = false
+
+task.spawn(function()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "NebulaIntro"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = pg
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1,0,1,0)
+    frame.BackgroundColor3 = Color3.fromRGB(5, 3, 18)
+    frame.BackgroundTransparency = 0.2
+    frame.Parent = gui
+
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 20, 90)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 5, 30)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(45, 20, 90))
+    }
+    gradient.Rotation = 95
+    gradient.Transparency = NumberSequence.new(0.25, 0.25)
+    gradient.Parent = frame
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0.4, 0)
+    title.Position = UDim2.new(0, 0, 0.28, 0)
+    title.BackgroundTransparency = 1
+    title.Text = "Nebula Hub"
+    title.Font = Enum.Font.Arcade
+    title.TextSize = 260
+    title.TextColor3 = Color3.fromRGB(240, 170, 255)
+    title.TextStrokeTransparency = 0.3
+    title.TextStrokeColor3 = Color3.fromRGB(140, 70, 240)
+    title.TextTransparency = 1
+    title.TextXAlignment = Enum.TextXAlignment.Center
+    title.Parent = frame
+
+    local ghostText = Instance.new("TextLabel")
+    ghostText.Size = UDim2.new(0.9, 0, 0.1, 0)
+    ghostText.Position = UDim2.new(0.05, 0, 0.70, 0)
+    ghostText.BackgroundTransparency = 1
+    ghostText.Text = "Açılış ekranı bitince G tuşuna basın"
+    ghostText.Font = Enum.Font.Gotham
+    ghostText.TextSize = 45
+    ghostText.TextColor3 = Color3.fromRGB(210, 210, 255)
+    ghostText.TextTransparency = 0.70
+    ghostText.TextStrokeTransparency = 0.85
+    ghostText.TextStrokeColor3 = Color3.fromRGB(90, 0, 180)
+    ghostText.Visible = false
+    ghostText.TextXAlignment = Enum.TextXAlignment.Center
+    ghostText.Parent = frame
+
+    task.delay(0.5, function()
+        title.TextTransparency = 0
+        
+        local pulseTween = TweenInfo.new(3.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+        local scaleTween = TweenService:Create(title, pulseTween, {Size = UDim2.new(1.03, 0, 0.41, 0)})
+        scaleTween:Play()
+
+        task.delay(1.8, function()
+            ghostText.Visible = true
+            TweenService:Create(ghostText, TweenInfo.new(2, Enum.EasingStyle.Sine), {TextTransparency = 0.55}):Play()
+        end)
+    end)
+
+    task.delay(4, function()
+        gui:Destroy()
+        menuReady = true
+    end)
+end)
+
+local sg = Instance.new("ScreenGui")
+sg.Name = "Nebula"
+sg.ResetOnSpawn = false
+sg.Parent = pg
+
+local mf = Instance.new("Frame")
+mf.Size = UDim2.new(0, 460, 0, 520)
+mf.Position = UDim2.new(0.5, -230, 0.5, -260)
+mf.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+mf.BackgroundTransparency = 0.1
+mf.Active = true
+mf.Draggable = true
+mf.Visible = false
+mf.Parent = sg
+
+Instance.new("UICorner", mf).CornerRadius = UDim.new(0, 32)
+
+-- X Düğmesi
+local xbtn = Instance.new("TextButton")
+xbtn.Size = UDim2.new(0, 28, 0, 28)
+xbtn.Position = UDim2.new(1, -35, 0, 5)
+xbtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+xbtn.Text = "X"
+xbtn.TextColor3 = Color3.new(1,1,1)
+xbtn.Font = Enum.Font.GothamBlack
+xbtn.TextSize = 20
+xbtn.ZIndex = 1000
+xbtn.Parent = mf
+Instance.new("UICorner", xbtn).CornerRadius = UDim.new(1, 0)
+
+-- Onay ekranı
+local cf = Instance.new("Frame")
+cf.Size = UDim2.new(0, 320, 0, 180)
+cf.Position = UDim2.new(0.5, -160, 0.5, -90)
+cf.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+cf.Visible = false
+cf.Parent = sg
+Instance.new("UICorner", cf).CornerRadius = UDim.new(0, 24)
+
+local ct = Instance.new("TextLabel", cf)
+ct.Size = UDim2.new(1,0,0,50)
+ct.BackgroundTransparency = 1
+ct.Text = "Menüyü silmek istiyor musunuz?"
+ct.TextColor3 = Color3.new(1,1,1)
+ct.Font = Enum.Font.GothamBold
+ct.TextSize = 20
+
+local cg = Instance.new("TextLabel", cf)
+cg.Size = UDim2.new(1,0,0,40)
+cg.Position = UDim2.new(0,0,0,50)
+cg.BackgroundTransparency = 1
+cg.Text = "Kick yiyeceksiniz..."
+cg.TextColor3 = Color3.fromRGB(255,100,100)
+cg.Font = Enum.Font.GothamSemibold
+cg.TextSize = 22
+
+local yb = Instance.new("TextButton", cf)
+yb.Size = UDim2.new(0,120,0,50)
+yb.Position = UDim2.new(0.2,0,0.65,0)
+yb.BackgroundColor3 = Color3.fromRGB(40,180,40)
+yb.Text = "EVET"
+yb.TextColor3 = Color3.new(1,1,1)
+yb.Font = Enum.Font.GothamBold
+yb.TextSize = 24
+Instance.new("UICorner", yb).CornerRadius = UDim.new(0, 20)
+
+local nb = Instance.new("TextButton", cf)
+nb.Size = UDim2.new(0,120,0,50)
+nb.Position = UDim2.new(0.6,0,0.65,0)
+nb.BackgroundColor3 = Color3.fromRGB(180,40,40)
+nb.Text = "HAYIR"
+nb.TextColor3 = Color3.new(1,1,1)
+nb.Font = Enum.Font.GothamBold
+nb.TextSize = 24
+Instance.new("UICorner", nb).CornerRadius = UDim.new(0, 20)
+
+-- Sidebar
+local sb = Instance.new("Frame")
+sb.Size = UDim2.new(0, 140, 1, 0)
+sb.Position = UDim2.new(0, 0, 0, 0)
+sb.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+sb.BackgroundTransparency = 0.4
+sb.Parent = mf
+
+Instance.new("UICorner", sb).CornerRadius = UDim.new(0, 32)
+
+local ttl = Instance.new("TextLabel")
+ttl.Size = UDim2.new(1, 0, 0, 60)
+ttl.Position = UDim2.new(0, 0, 0, 0)
+ttl.BackgroundColor3 = Color3.fromRGB(0, 100, 255)
+ttl.Text = "NEBULA"
+ttl.TextColor3 = Color3.new(1,1,1)
+ttl.Font = Enum.Font.GothamBlack
+ttl.TextSize = 32
+ttl.Parent = sb
+Instance.new("UICorner", ttl).CornerRadius = UDim.new(0, 32)
+
+-- Content
+local cont = Instance.new("ScrollingFrame")
+cont.Size = UDim2.new(1, -140, 1, -10)
+cont.Position = UDim2.new(0, 140, 0, 5)
+cont.BackgroundTransparency = 1
+cont.ScrollBarThickness = 0
+cont.ScrollingDirection = Enum.ScrollingDirection.Y
+cont.CanvasSize = UDim2.new(0, 0, 0, 0)
+cont.Parent = mf
+
+Instance.new("UICorner", cont).CornerRadius = UDim.new(0, 28)
+
+local lay = Instance.new("UIListLayout")
+lay.Padding = UDim.new(0, 12)
+lay.HorizontalAlignment = Enum.HorizontalAlignment.Center
+lay.SortOrder = Enum.SortOrder.LayoutOrder
+lay.Parent = cont
+
+lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    cont.CanvasSize = UDim2.new(0, 0, 0, lay.AbsoluteContentSize.Y + 30)
+end)
+
+-- Sekmeler
+local tabs = {
+    {name = "Ana", y = 70, tab = "main"},
+    {name = "Oyuncular", y = 130, tab = "oyuncular"},
+    {name = "Hedef Bot", y = 190, tab = "aimbot"},
+    {name = "ESP Ayarlar", y = 250, tab = "esp"},
+    {name = "Ayarlar", y = 310, tab = "settings"},
+    {name = "Credit", y = 370, tab = "credit"}
+}
+
+local curTab = "main"
+local sbBtns = {}
+
+for i, t in ipairs(tabs) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -20, 0, 50)
+    b.Position = UDim2.new(0, 10, 0, t.y)
+    b.BackgroundColor3 = Color3.fromRGB(40, 40, 70)
+    b.Text = t.name
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 18
+    b.Parent = sb
+    Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
+    b.MouseButton1Click:Connect(function()
+        curTab = t.tab
+        for _, bb in pairs(sbBtns) do 
+            bb.BackgroundColor3 = Color3.fromRGB(40, 40, 70)
+        end
+        b.BackgroundColor3 = Color3.fromRGB(255, 0, 80)
+        showTab()
+    end)
+
+    sbBtns[t.tab] = b
+end
+
+-- Durumlar
+local states = {
+    fly = false,
+    noclip = false,
+    godmode = false,
+    infjump = false,
+    walkspeed = 16,
+    jumppower = 50,
+    flySpeed = 50
+}
+
+local conns = {}
+local aimbotEnabled = false
+local espEnabled = false
+local espColor = Color3.fromRGB(255, 85, 85)
+local espTransparency = 0.4
+local espHighlights = {}
+local espBillboards = {}
+
+-- ESP fonksiyonu - DÜZELTİLMİŞ (healthOuter hatası fixlendi)
+local function updateESPBillboard(player)
+    if not espEnabled or player == plr then return end
+    local char = player.Character
+    if not char then return end
+
+    local humanoid = char:FindFirstChild("Humanoid")
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root then return end
+
+    local bb = espBillboards[player]
+    if not bb then
+        bb = Instance.new("BillboardGui")
+        bb.Name = "ESPNameHealth"
+        bb.Adornee = root
+        bb.Size = UDim2.new(0, 280, 0, 100)
+        bb.StudsOffset = Vector3.new(0, 4.5, 0)
+        bb.AlwaysOnTop = true
+        bb.Parent = char
+        espBillboards[player] = bb
+
+        local mainFrame = Instance.new("Frame")
+        mainFrame.Name = "MainFrame"
+        mainFrame.Size = UDim2.new(1, 0, 1, 0)
+        mainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 20)
+        mainFrame.BackgroundTransparency = 0.60
+        Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 14)
+        mainFrame.Parent = bb
+
+        local nameLbl = Instance.new("TextLabel", mainFrame)
+        nameLbl.Size = UDim2.new(1, -20, 0.45, 0)
+        nameLbl.Position = UDim2.new(0, 10, 0, 8)
+        nameLbl.BackgroundTransparency = 1
+        nameLbl.Text = player.Name
+        nameLbl.TextColor3 = Color3.new(1,1,1)
+        nameLbl.TextStrokeTransparency = 0.35
+        nameLbl.TextStrokeColor3 = Color3.new(0,0,0)
+        nameLbl.Font = Enum.Font.GothamBlack
+        nameLbl.TextSize = 22
+        nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+        nameLbl.TextTruncate = Enum.TextTruncate.SplitWord
+
+        local healthOuter = Instance.new("Frame", mainFrame)
+        healthOuter.Name = "HealthOuter"
+        healthOuter.Size = UDim2.new(0.92, 0, 0.25, 0)
+        healthOuter.Position = UDim2.new(0.04, 0, 0.55, 0)
+        healthOuter.BackgroundColor3 = Color3.fromRGB(35,35,40)
+        Instance.new("UICorner", healthOuter).CornerRadius = UDim.new(0, 10)
+
+        local healthBar = Instance.new("Frame", healthOuter)
+        healthBar.Name = "HealthBar"
+        healthBar.Size = UDim2.new(1, 0, 1, 0)
+        healthBar.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        Instance.new("UICorner", healthBar).CornerRadius = UDim.new(0, 10)
+    end
+
+    -- DÜZELTİLMİŞ ERİŞİM - isimle buluyoruz
+    local mainFrame = bb:FindFirstChild("MainFrame")
+    if not mainFrame then return end
+
+    local healthOuter = mainFrame:FindFirstChild("HealthOuter")
+    if not healthOuter then return end
+
+    local bar = healthOuter:FindFirstChild("HealthBar")
+    if not bar then return end
+
+    local healthPercent = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
+    
+    local r = 1 - healthPercent
+    local g = healthPercent
+    bar.BackgroundColor3 = Color3.new(r, g, 0)
+    
+    TweenService:Create(bar, TweenInfo.new(0.35, Enum.EasingStyle.Linear), {
+        Size = UDim2.new(healthPercent, 0, 1, 0)
+    }):Play()
+end
+
+local function toggleESP()
+    espEnabled = not espEnabled
+    if espEnabled then
+        for _, p in Players:GetPlayers() do
+            if p ~= plr and p.Character then
+                local hl = Instance.new("Highlight")
+                hl.Parent = p.Character
+                hl.FillColor = espColor
+                hl.FillTransparency = espTransparency
+                hl.OutlineColor = Color3.fromRGB(255,255,255)
+                hl.OutlineTransparency = 0
+                table.insert(espHighlights, hl)
+
+                updateESPBillboard(p)
+            end
+        end
+
+        conns.espHealth = {}
+        for _, p in Players:GetPlayers() do
+            if p ~= plr and p.Character and p.Character:FindFirstChild("Humanoid") then
+                local humanoid = p.Character.Humanoid
+                conns.espHealth[p] = humanoid:GetPropertyChangedSignal("Health"):Connect(function()
+                    updateESPBillboard(p)
+                end)
+            end
+        end
+    else
+        for _, hl in pairs(espHighlights) do if hl then hl:Destroy() end end
+        espHighlights = {}
+
+        for _, bb in pairs(espBillboards) do if bb then bb:Destroy() end end
+        espBillboards = {}
+
+        for _, conn in pairs(conns.espHealth or {}) do if conn then conn:Disconnect() end end
+        conns.espHealth = {}
+    end
+end
+
+-- ESP sürekli yenileme (herkesi gösterir + görünürlük sorunu çözümü)
+task.spawn(function()
+    while true do
+        if espEnabled then
+            for _, p in Players:GetPlayers() do
+                if p ~= plr and p.Character then
+                    updateESPBillboard(p)
+                end
+            end
+        end
+        task.wait(0.2)  -- çok hızlı yenileme
+    end
+end)
+
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(0.2)
+        if espEnabled then updateESPBillboard(p) end
+    end)
+end)
+
+-- diğer fonksiyonlar (fly, noclip, godmode, infjump, aimbot, teleport, serverhop, rejoin vs.)
+local function toggleFly()
+    states.fly = not states.fly
+    if states.fly then
+        local bg = Instance.new("BodyGyro", hrp)
+        bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bg.P = 9e4
+
+        local bv = Instance.new("BodyVelocity", hrp)
+        bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+
+        hum.PlatformStand = true
+
+        conns.fly = RS.RenderStepped:Connect(function()
+            bg.CFrame = cam.CFrame
+            local dir = Vector3.new()
+            if UIS:IsKeyDown(Enum.KeyCode.W) then dir += cam.CFrame.LookVector end
+            if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
+            if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
+            if UIS:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
+            if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0,1,0) end
+            if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0,1,0) end
+
+            bv.Velocity = (dir.Magnitude > 0 and dir.Unit or Vector3.new()) * states.flySpeed
+        end)
+    else
+        if hrp:FindFirstChild("BodyGyro") then hrp.BodyGyro:Destroy() end
+        if hrp:FindFirstChild("BodyVelocity") then hrp.BodyVelocity:Destroy() end
+        hum.PlatformStand = false
+        if conns.fly then conns.fly:Disconnect() conns.fly = nil end
+    end
+end
+
+local function toggleNoclip()
+    states.noclip = not states.noclip
+    if states.noclip then
+        conns.noclip = RS.Stepped:Connect(function()
+            for _, part in pairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end)
+    else
+        if conns.noclip then conns.noclip:Disconnect() conns.noclip = nil end
+    end
+end
+
+local function toggleGodmode()
+    states.godmode = not states.godmode
+    if states.godmode then
+        hum.MaxHealth = math.huge
+        hum.Health = math.huge
+    else
+        hum.MaxHealth = 100
+        hum.Health = 100
+    end
+end
+
+local function toggleInfJump()
+    states.infjump = not states.infjump
+    if states.infjump then
+        conns.infjump = UIS.JumpRequest:Connect(function()
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
+        end)
+    else
+        if conns.infjump then conns.infjump:Disconnect() conns.infjump = nil end
+    end
+end
+
+local function setWalkSpeed(v) states.walkspeed = v hum.WalkSpeed = v end
+local function setJumpPower(v) states.jumppower = v hum.JumpPower = v end
+
+local aimConn
+local function toggleAimbot()
+    aimbotEnabled = not aimbotEnabled
+    if aimbotEnabled then
+        aimConn = RS.RenderStepped:Connect(function()
+            local closest, md = nil, 9e9
+            for _, p in Players:GetPlayers() do
+                if p ~= plr and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (hrp.Position - p.Character.HumanoidRootPart.Position).Magnitude
+                    if d < md then md = d closest = p.Character.HumanoidRootPart end
+                end
+            end
+            if closest then cam.CFrame = CFrame.new(cam.CFrame.Position, closest.Position) end
+        end)
+    else
+        if aimConn then aimConn:Disconnect() aimConn = nil end
+    end
+end
+
+local function teleportToPlayer(name)
+    if name == "" then return end
+    name = name:lower()
+    for _, p in Players:GetPlayers() do
+        if p.Name:lower():find(name) or (p.DisplayName and p.DisplayName:lower():find(name)) then
+            if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                hrp.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                return
+            end
+        end
+    end
+end
+
+local function serverHop()
+    local success, data = pcall(function()
+        return Http:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+    end)
+    if success and data and data.data and #data.data > 0 then
+        local srv = data.data[math.random(1, #data.data)]
+        TPS:TeleportToPlaceInstance(game.PlaceId, srv.id)
+    end
+end
+
+local function rejoin()
+    TPS:Teleport(game.PlaceId)
+end
+
+-- showTab fonksiyonu (ESP sekmesi düzeltilmiş hali)
+function showTab()
+    for _, c in pairs(cont:GetChildren()) do
+        if c:IsA("GuiObject") and c ~= lay then c:Destroy() end
+    end
+
+    if curTab == "main" then
+        local items = {
+            {name = "Fly (F)", state = "fly", func = toggleFly},
+            {name = "Noclip", state = "noclip", func = toggleNoclip},
+            {name = "God Mode", state = "godmode", func = toggleGodmode},
+            {name = "Infinite Jump", state = "infjump", func = toggleInfJump}
+        }
+
+        for i, it in ipairs(items) do
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(0.9,0,0,50)
+            b.BackgroundColor3 = states[it.state] and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+            b.Text = it.name .. ": " .. (states[it.state] and "ON" or "OFF")
+            b.TextColor3 = Color3.new(1,1,1)
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 18
+            b.Parent = cont
+            Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
+            b.MouseButton1Click:Connect(function()
+                it.func()
+                b.Text = it.name .. ": " .. (states[it.state] and "ON" or "OFF")
+                b.BackgroundColor3 = states[it.state] and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+            end)
+        end
+
+        -- Uçma Hızı slider + textbox (orijinal)
+        local fsf = Instance.new("Frame", cont)
+        fsf.Size = UDim2.new(0.9,0,0,100)
+        fsf.BackgroundTransparency = 1
+        fsf.LayoutOrder = 5
+
+        local fsl = Instance.new("TextLabel", fsf)
+        fsl.Size = UDim2.new(1,0,0,25)
+        fsl.BackgroundTransparency = 1
+        fsl.Text = "Uçma Hızı: " .. states.flySpeed
+        fsl.TextColor3 = Color3.new(1,1,1)
+        fsl.Font = Enum.Font.Gotham
+        fsl.TextSize = 18
+
+        local fss = Instance.new("TextButton", fsf)
+        fss.Size = UDim2.new(1,0,0,30)
+        fss.Position = UDim2.new(0,0,0,25)
+        fss.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        fss.Text = ""
+        Instance.new("UICorner", fss).CornerRadius = UDim.new(0, 16)
+
+        local fsfill = Instance.new("Frame", fss)
+        fsfill.Size = UDim2.new(states.flySpeed/1000,0,1,0)
+        fsfill.BackgroundColor3 = Color3.fromRGB(0,180,255)
+        Instance.new("UICorner", fsfill).CornerRadius = UDim.new(0, 16)
+
+        local fsd = false
+        fss.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then fsd = true end end)
+        fss.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then fsd = false end end)
+        UIS.InputChanged:Connect(function(i)
+            if fsd and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local r = math.clamp((i.Position.X - fss.AbsolutePosition.X)/fss.AbsoluteSize.X, 0, 1)
+                states.flySpeed = math.floor(20 + r * 980)
+                fsl.Text = "Uçma Hızı: " .. states.flySpeed
+                fsfill.Size = UDim2.new(r,0,1,0)
+            end
+        end)
+
+        local flyTextBox = Instance.new("TextBox")
+        flyTextBox.Size = UDim2.new(1,0,0,30)
+        flyTextBox.Position = UDim2.new(0,0,0,60)
+        flyTextBox.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        flyTextBox.TextColor3 = Color3.new(1,1,1)
+        flyTextBox.PlaceholderText = "Uçma hızı gir"
+        flyTextBox.Text = tostring(states.flySpeed)
+        flyTextBox.Font = Enum.Font.Gotham
+        flyTextBox.TextSize = 16
+        Instance.new("UICorner", flyTextBox).CornerRadius = UDim.new(0, 16)
+        flyTextBox.Parent = fsf
+
+        flyTextBox.FocusLost:Connect(function(enterPressed)
+            if enterPressed then
+                local num = tonumber(flyTextBox.Text)
+                if num and num >= 0 then
+                    states.flySpeed = num
+                    fsl.Text = "Uçma Hızı: " .. states.flySpeed
+                    fsfill.Size = UDim2.new(math.clamp(num / 1000, 0, 1), 0, 1, 0)
+                end
+            end
+        end)
+
+        -- Yürüme Hızı slider + textbox (orijinal)
+        local wsf = Instance.new("Frame", cont)
+        wsf.Size = UDim2.new(0.9,0,0,100)
+        wsf.BackgroundTransparency = 1
+        wsf.LayoutOrder = 6
+
+        local wsl = Instance.new("TextLabel", wsf)
+        wsl.Size = UDim2.new(1,0,0,25)
+        wsl.BackgroundTransparency = 1
+        wsl.Text = "Yürüme Hızı: " .. states.walkspeed
+        wsl.TextColor3 = Color3.new(1,1,1)
+        wsl.Font = Enum.Font.Gotham
+        wsl.TextSize = 18
+
+        local wss = Instance.new("TextButton", wsf)
+        wss.Size = UDim2.new(1,0,0,30)
+        wss.Position = UDim2.new(0,0,0,25)
+        wss.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        wss.Text = ""
+        Instance.new("UICorner", wss).CornerRadius = UDim.new(0, 16)
+
+        local wsfill = Instance.new("Frame", wss)
+        wsfill.Size = UDim2.new((states.walkspeed-16)/(500-16),0,1,0)
+        wsfill.BackgroundColor3 = Color3.fromRGB(0,180,255)
+        Instance.new("UICorner", wsfill).CornerRadius = UDim.new(0, 16)
+
+        local wsd = false
+        wss.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then wsd = true end end)
+        wss.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then wsd = false end end)
+        UIS.InputChanged:Connect(function(i)
+            if wsd and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local r = math.clamp((i.Position.X - wss.AbsolutePosition.X)/wss.AbsoluteSize.X, 0, 1)
+                local val = math.floor(16 + r * 484)
+                states.walkspeed = val
+                hum.WalkSpeed = val
+                wsl.Text = "Yürüme Hızı: " .. val
+                wsfill.Size = UDim2.new(r,0,1,0)
+            end
+        end)
+
+        local walkTextBox = Instance.new("TextBox")
+        walkTextBox.Size = UDim2.new(1,0,0,30)
+        walkTextBox.Position = UDim2.new(0,0,0,60)
+        walkTextBox.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        walkTextBox.TextColor3 = Color3.new(1,1,1)
+        walkTextBox.PlaceholderText = "Yürüme hızı gir"
+        walkTextBox.Text = tostring(states.walkspeed)
+        walkTextBox.Font = Enum.Font.Gotham
+        walkTextBox.TextSize = 16
+        Instance.new("UICorner", walkTextBox).CornerRadius = UDim.new(0, 16)
+        walkTextBox.Parent = wsf
+
+        walkTextBox.FocusLost:Connect(function(enterPressed)
+            if enterPressed then
+                local num = tonumber(walkTextBox.Text)
+                if num and num >= 0 then
+                    states.walkspeed = num
+                    hum.WalkSpeed = num
+                    wsl.Text = "Yürüme Hızı: " .. states.walkspeed
+                    wsfill.Size = UDim2.new(math.clamp((num-16)/(500-16), 0, 1), 0, 1, 0)
+                end
+            end
+        end)
+
+        -- Zıplama Gücü slider + textbox
+        local jpf = Instance.new("Frame", cont)
+        jpf.Size = UDim2.new(0.9,0,0,100)
+        jpf.BackgroundTransparency = 1
+        jpf.LayoutOrder = 7
+
+        local jpl = Instance.new("TextLabel", jpf)
+        jpl.Size = UDim2.new(1,0,0,25)
+        jpl.BackgroundTransparency = 1
+        jpl.Text = "Zıplama Gücü: " .. states.jumppower
+        jpl.TextColor3 = Color3.new(1,1,1)
+        jpl.Font = Enum.Font.Gotham
+        jpl.TextSize = 18
+
+        local jps = Instance.new("TextButton", jpf)
+        jps.Size = UDim2.new(1,0,0,30)
+        jps.Position = UDim2.new(0,0,0,25)
+        jps.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        jps.Text = ""
+        Instance.new("UICorner", jps).CornerRadius = UDim.new(0, 16)
+
+        local jpfill = Instance.new("Frame", jps)
+        jpfill.Size = UDim2.new(states.jumppower/500,0,1,0)
+        jpfill.BackgroundColor3 = Color3.fromRGB(0,180,255)
+        Instance.new("UICorner", jpfill).CornerRadius = UDim.new(0, 16)
+
+        local jpd = false
+        jps.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then jpd = true end end)
+        jps.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then jpd = false end end)
+        UIS.InputChanged:Connect(function(i)
+            if jpd and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local r = math.clamp((i.Position.X - jps.AbsolutePosition.X)/jps.AbsoluteSize.X, 0, 1)
+                states.jumppower = math.floor(20 + r * 480)
+                hum.JumpPower = states.jumppower
+                jpl.Text = "Zıplama Gücü: " .. states.jumppower
+                jpfill.Size = UDim2.new(r,0,1,0)
+            end
+        end)
+
+        local jumpTextBox = Instance.new("TextBox")
+        jumpTextBox.Size = UDim2.new(1,0,0,30)
+        jumpTextBox.Position = UDim2.new(0,0,0,60)
+        jumpTextBox.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        jumpTextBox.TextColor3 = Color3.new(1,1,1)
+        jumpTextBox.PlaceholderText = "Zıplama gücü gir"
+        jumpTextBox.Text = tostring(states.jumppower)
+        jumpTextBox.Font = Enum.Font.Gotham
+        jumpTextBox.TextSize = 16
+        Instance.new("UICorner", jumpTextBox).CornerRadius = UDim.new(0, 16)
+        jumpTextBox.Parent = jpf
+
+        jumpTextBox.FocusLost:Connect(function(enterPressed)
+            if enterPressed then
+                local num = tonumber(jumpTextBox.Text)
+                if num and num >= 0 then
+                    states.jumppower = num
+                    hum.JumpPower = num
+                    jpl.Text = "Zıplama Gücü: " .. states.jumppower
+                    jpfill.Size = UDim2.new(math.clamp(num / 500, 0, 1), 0, 1, 0)
+                end
+            end
+        end)
+
+        -- Teleport to Player
+        local tpf = Instance.new("Frame", cont)
+        tpf.Size = UDim2.new(0.9,0,0,80)
+        tpf.BackgroundTransparency = 1
+        tpf.LayoutOrder = 8
+
+        local tpl = Instance.new("TextLabel", tpf)
+        tpl.Size = UDim2.new(1,0,0,25)
+        tpl.BackgroundTransparency = 1
+        tpl.Text = "Teleport to Player:"
+        tpl.TextColor3 = Color3.new(1,1,1)
+        tpl.Font = Enum.Font.Gotham
+        tpl.TextSize = 18
+
+        local tpinput = Instance.new("TextBox", tpf)
+        tpinput.Size = UDim2.new(0.7,0,0,35)
+        tpinput.Position = UDim2.new(0,0,0,30)
+        tpinput.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        tpinput.TextColor3 = Color3.new(1,1,1)
+        tpinput.PlaceholderText = "İsim yaz + Enter..."
+        tpinput.Text = ""
+        tpinput.Font = Enum.Font.Gotham
+        tpinput.TextSize = 16
+        Instance.new("UICorner", tpinput).CornerRadius = UDim.new(0, 16)
+
+        local tpgo = Instance.new("TextButton", tpf)
+        tpgo.Size = UDim2.new(0.25,0,0,35)
+        tpgo.Position = UDim2.new(0.75,5,0,30)
+        tpgo.BackgroundColor3 = Color3.fromRGB(0,120,255)
+        tpgo.Text = "Git"
+        tpgo.TextColor3 = Color3.new(1,1,1)
+        tpgo.Font = Enum.Font.GothamBold
+        tpgo.TextSize = 18
+        Instance.new("UICorner", tpgo).CornerRadius = UDim.new(0, 16)
+
+        local function tpfunc()
+            local n = tpinput.Text:match("^%s*(.-)%s*$")
+            if n ~= "" then
+                n = n:lower()
+                for _, p in Players:GetPlayers() do
+                    if p.Name:lower():find(n) or (p.DisplayName and p.DisplayName:lower():find(n)) then
+                        if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                            hrp.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                            return
+                        end
+                    end
+                end
+            end
+        end
+
+        tpgo.MouseButton1Click:Connect(tpfunc)
+        tpinput.FocusLost:Connect(function(enter)
+            if enter then tpfunc() end
+        end)
+
+    elseif curTab == "oyuncular" then
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Size = UDim2.new(1, -10, 1, -10)
+        scroll.Position = UDim2.new(0, 5, 0, 5)
+        scroll.BackgroundTransparency = 1
+        scroll.ScrollBarThickness = 6
+        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroll.Parent = cont
+
+        local listLay = Instance.new("UIListLayout", scroll)
+        listLay.Padding = UDim.new(0, 12)
+        listLay.SortOrder = Enum.SortOrder.LayoutOrder
+
+        local function updatePlayers()
+            for _, child in pairs(scroll:GetChildren()) do
+                if child:IsA("GuiObject") and child ~= listLay then child:Destroy() end
+            end
+
+            for _, p in pairs(Players:GetPlayers()) do
+                local pf = Instance.new("Frame")
+                pf.Size = UDim2.new(1, -10, 0, 70)
+                pf.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+                pf.Parent = scroll
+                Instance.new("UICorner", pf).CornerRadius = UDim.new(0, 16)
+
+                local thumb = Instance.new("ImageLabel")
+                thumb.Size = UDim2.new(0, 50, 0, 50)
+                thumb.Position = UDim2.new(0, 10, 0, 10)
+                thumb.BackgroundTransparency = 1
+                thumb.Image = Players:GetUserThumbnailAsync(p.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size60x60)
+                thumb.Parent = pf
+                Instance.new("UICorner", thumb).CornerRadius = UDim.new(1, 0)
+
+                local idLbl = Instance.new("TextLabel", pf)
+                idLbl.Size = UDim2.new(0.6, 0, 0, 22)
+                idLbl.Position = UDim2.new(0, 70, 0, 10)
+                idLbl.BackgroundTransparency = 1
+                idLbl.Text = "ID: " .. p.UserId
+                idLbl.TextColor3 = Color3.fromRGB(180,180,255)
+                idLbl.Font = Enum.Font.Gotham
+                idLbl.TextSize = 13
+                idLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+                local nameLbl = Instance.new("TextLabel", pf)
+                nameLbl.Size = UDim2.new(0.7, 0, 0, 28)
+                nameLbl.Position = UDim2.new(0, 70, 0, 35)
+                nameLbl.BackgroundTransparency = 1
+                nameLbl.Text = p.DisplayName .. "  (" .. p.Name .. ")"
+                nameLbl.TextColor3 = Color3.new(1,1,1)
+                nameLbl.Font = Enum.Font.GothamBold
+                nameLbl.TextSize = 15
+                nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+                nameLbl.TextWrapped = true
+                nameLbl.TextTruncate = Enum.TextTruncate.SplitWord
+
+                local copyBtn = Instance.new("TextButton", pf)
+                copyBtn.Size = UDim2.new(0, 24, 0, 24)
+                copyBtn.Position = UDim2.new(1, -34, 0, 10)
+                copyBtn.BackgroundColor3 = Color3.fromRGB(60,60,100)
+                copyBtn.Text = "📋"
+                copyBtn.TextColor3 = Color3.new(1,1,1)
+                copyBtn.Font = Enum.Font.GothamBold
+                copyBtn.TextSize = 16
+                Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 12)
+
+                copyBtn.MouseButton1Click:Connect(function()
+                    setclipboard(tostring(p.UserId))
+                    copyBtn.Text = "✅"
+                    StarterGui:SetCore("SendNotification", {Title = "Kopyalandı", Text = "ID kopyalandı: " .. p.UserId, Duration = 2})
+                    task.delay(3, function() if copyBtn then copyBtn.Text = "📋" end end)
+                end)
+            end
+
+            scroll.CanvasSize = UDim2.new(0, 0, 0, listLay.AbsoluteContentSize.Y + 30)
+        end
+
+        updatePlayers()
+        Players.PlayerAdded:Connect(updatePlayers)
+        Players.PlayerRemoving:Connect(updatePlayers)
+
+    elseif curTab == "aimbot" then
+        local aimb = Instance.new("TextButton")
+        aimb.Size = UDim2.new(0.9,0,0,50)
+        aimb.BackgroundColor3 = aimbotEnabled and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+        aimb.Text = "Hedef Bot: " .. (aimbotEnabled and "ON" or "OFF") .. " (H)"
+        aimb.TextColor3 = Color3.new(1,1,1)
+        aimb.Font = Enum.Font.GothamBold
+        aimb.TextSize = 18
+        aimb.Parent = cont
+        Instance.new("UICorner", aimb).CornerRadius = UDim.new(1, 0)
+
+        aimb.MouseButton1Click:Connect(function()
+            toggleAimbot()
+            aimb.Text = "Hedef Bot: " .. (aimbotEnabled and "ON" or "OFF") .. " (H)"
+            aimb.BackgroundColor3 = aimbotEnabled and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+        end)
+
+    elseif curTab == "esp" then
+        -- ESP AÇ/KAPA BUTONU (anında güncelleniyor + görünürlük sorunu çözüldü)
+        local espb = Instance.new("TextButton")
+        espb.Size = UDim2.new(0.9,0,0,50)
+        espb.BackgroundColor3 = espEnabled and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+        espb.Text = "ESP: " .. (espEnabled and "AÇIK" or "KAPALI")
+        espb.TextColor3 = Color3.new(1,1,1)
+        espb.Font = Enum.Font.GothamBold
+        espb.TextSize = 18
+        espb.Parent = cont
+        Instance.new("UICorner", espb).CornerRadius = UDim.new(1, 0)
+
+        espb.MouseButton1Click:Connect(function()
+            toggleESP()
+            -- Buton anında güncelleniyor
+            espb.Text = "ESP: " .. (espEnabled and "AÇIK" or "KAPALI")
+            espb.BackgroundColor3 = espEnabled and Color3.fromRGB(0,200,80) or Color3.fromRGB(220,40,40)
+            -- Görünürlük sorunu için ekstra yenileme (hemen tüm oyuncuları göster)
+            if espEnabled then
+                task.wait(0.03)
+                toggleESP()
+                toggleESP()
+            end
+        end)
+
+        -- RENK SEÇİCİ SLİDER
+        local colf = Instance.new("Frame", cont)
+        colf.Size = UDim2.new(0.9,0,0,70)
+        colf.BackgroundTransparency = 1
+        colf.LayoutOrder = 2
+
+        local coll = Instance.new("TextLabel", colf)
+        coll.Size = UDim2.new(1,0,0,25)
+        coll.BackgroundTransparency = 1
+        coll.Text = "ESP Renk"
+        coll.TextColor3 = Color3.new(1,1,1)
+        coll.Font = Enum.Font.GothamSemibold
+        coll.TextSize = 17
+
+        local cols = Instance.new("TextButton", colf)
+        cols.Size = UDim2.new(1,0,0,35)
+        cols.Position = UDim2.new(0,0,0,30)
+        cols.BackgroundColor3 = Color3.fromRGB(60,60,80)
+        cols.Text = "Renk Gradyanı (sürükle)"
+        cols.TextColor3 = Color3.new(1,1,1)
+        cols.Font = Enum.Font.Gotham
+        cols.TextSize = 16
+        Instance.new("UICorner", cols).CornerRadius = UDim.new(1, 0)
+
+        local grad = Instance.new("UIGradient")
+        grad.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255,0,0)),
+            ColorSequenceKeypoint.new(0.167, Color3.fromRGB(255,255,0)),
+            ColorSequenceKeypoint.new(0.333, Color3.fromRGB(0,255,0)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0,255,255)),
+            ColorSequenceKeypoint.new(0.667, Color3.fromRGB(0,0,255)),
+            ColorSequenceKeypoint.new(0.833, Color3.fromRGB(255,0,255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255,0,0))
+        }
+        grad.Parent = cols
+
+        local cdrag = false
+        cols.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then cdrag = true end
+        end)
+        cols.InputEnded:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then cdrag = false end
+        end)
+        UIS.InputChanged:Connect(function(i)
+            if cdrag and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local pos = math.clamp((i.Position.X - cols.AbsolutePosition.X) / cols.AbsoluteSize.X, 0, 1)
+                espColor = Color3.fromHSV(pos, 1, 1)
+                if espEnabled then toggleESP() toggleESP() end
+            end
+        end)
+
+        -- ŞEFFAFLIK SLİDER
+        local trf = Instance.new("Frame", cont)
+        trf.Size = UDim2.new(0.9,0,0,70)
+        trf.BackgroundTransparency = 1
+        trf.LayoutOrder = 3
+
+        local trl = Instance.new("TextLabel", trf)
+        trl.Size = UDim2.new(1,0,0,25)
+        trl.BackgroundTransparency = 1
+        trl.Text = "Şeffaflık: " .. string.format("%.2f", espTransparency)
+        trl.TextColor3 = Color3.new(1,1,1)
+        trl.Font = Enum.Font.Gotham
+        trl.TextSize = 18
+
+        local trs = Instance.new("TextButton", trf)
+        trs.Size = UDim2.new(1,0,0,30)
+        trs.Position = UDim2.new(0,0,0,30)
+        trs.BackgroundColor3 = Color3.fromRGB(50,50,70)
+        trs.Text = ""
+        Instance.new("UICorner", trs).CornerRadius = UDim.new(1, 0)
+
+        local trfill = Instance.new("Frame", trs)
+        trfill.Size = UDim2.new(espTransparency,0,1,0)
+        trfill.BackgroundColor3 = Color3.fromRGB(200,100,255)
+        Instance.new("UICorner", trfill).CornerRadius = UDim.new(1, 0)
+
+        local trd = false
+        trs.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then trd = true end
+        end)
+        trs.InputEnded:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then trd = false end
+        end)
+        UIS.InputChanged:Connect(function(i)
+            if trd and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local r = math.clamp((i.Position.X - trs.AbsolutePosition.X)/trs.AbsoluteSize.X, 0, 1)
+                espTransparency = r
+                trl.Text = "Şeffaflık: " .. string.format("%.2f", r)
+                trfill.Size = UDim2.new(r,0,1,0)
+                if espEnabled then toggleESP() toggleESP() end
+            end
+        end)
+
+    elseif curTab == "settings" then
+        local hopBtn = Instance.new("TextButton")
+        hopBtn.Size = UDim2.new(0.9,0,0,60)
+        hopBtn.BackgroundColor3 = Color3.fromRGB(100, 70, 200)
+        hopBtn.Text = "Server Hop"
+        hopBtn.TextColor3 = Color3.new(1,1,1)
+        hopBtn.Font = Enum.Font.GothamBold
+        hopBtn.TextSize = 22
+        hopBtn.Parent = cont
+        Instance.new("UICorner", hopBtn).CornerRadius = UDim.new(1, 0)
+
+        hopBtn.MouseButton1Click:Connect(serverHop)
+
+        local rjBtn = Instance.new("TextButton")
+        rjBtn.Size = UDim2.new(0.9,0,0,60)
+        rjBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 240)
+        rjBtn.Text = "Rejoin Server"
+        rjBtn.TextColor3 = Color3.new(1,1,1)
+        rjBtn.Font = Enum.Font.GothamBold
+        rjBtn.TextSize = 22
+        rjBtn.Parent = cont
+        Instance.new("UICorner", rjBtn).CornerRadius = UDim.new(1, 0)
+
+        rjBtn.MouseButton1Click:Connect(rejoin)
+
+    elseif curTab == "credit" then
+        local cred = Instance.new("TextLabel", cont)
+        cred.Size = UDim2.new(0.9,0,0,200)
+        cred.BackgroundTransparency = 1
+        cred.Text = "Nebula Admin\n\nCredit:\n• MinkazX\n• kalemdenmermi3\nTeşekkürler herkese!"
+        cred.TextColor3 = Color3.fromRGB(220,180,255)
+        cred.Font = Enum.Font.GothamBlack
+        cred.TextSize = 24
+        cred.TextWrapped = true
+        cred.Parent = cont
+    end
+end
+
+-- Tuşlar
+UIS.InputBegan:Connect(function(i)
+    if not menuReady then return end
+
+    if i.KeyCode == Enum.KeyCode.G then
+        mf.Visible = not mf.Visible
+        if mf.Visible then
+            sbBtns.main.BackgroundColor3 = Color3.fromRGB(60,60,100)
+            curTab = "main"
+            showTab()
+        end
+    elseif i.KeyCode == Enum.KeyCode.F then
+        toggleFly()
+        if curTab == "main" then showTab() end
+    elseif i.KeyCode == Enum.KeyCode.H then
+        toggleAimbot()
+        if curTab == "aimbot" then showTab() end
+    end
+end)
+
+-- X butonu onayı
+xbtn.MouseButton1Click:Connect(function()
+    cf.Visible = true
+    mf.Visible = false
+end)
+
+nb.MouseButton1Click:Connect(function()
+    cf.Visible = false
+    mf.Visible = true
+end)
+
+yb.MouseButton1Click:Connect(function()
+    cg.Text = "3"
+    task.wait(1)
+    cg.Text = "2"
+    task.wait(1)
+    cg.Text = "1"
+    task.wait(1)
+    plr:Kick("Menü silindi")
+end)
+
+-- Başlangıç
+sbBtns.main.BackgroundColor3 = Color3.fromRGB(60,60,100)
+showTab()
+
+print("Nebula Admin yüklendi - ESP DÜZELTİLDİ (buton güncelleniyor, herkes görünüyor)")
